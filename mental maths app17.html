@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quantex Math Quest - Omni-Verse Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Nunito:wght@400;700;900&family=Orbitron:wght@700&display=swap');
+
+        /* High-Performance Background */
+        @keyframes bgShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        body {
+            margin: 0; overflow: hidden; font-family: 'Nunito', sans-serif;
+            background: linear-gradient(-45deg, #020205, #050a1f, #0a0514, #001a1a);
+            background-size: 400% 400%; animation: bgShift 20s ease infinite;
+            color: white; user-select: none;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+            touch-action: manipulation; /* Prevents mobile double-tap zoom */
+        }
+
+        #app-container { position: relative; width: 100vw; height: 100vh; transition: all 0.5s ease; overflow: hidden; }
+
+        body.tablet-mode #app-container {
+            width: 95vw; max-width: 1000px; height: 95vh;
+            border: 2px solid #00ffcc; border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0,255,204,0.2); background: rgba(5, 5, 10, 0.4);
+        }
+
+        @keyframes panelPulse {
+            0% { box-shadow: 0 0 30px rgba(0, 255, 204, 0.1); border-color: rgba(0, 255, 204, 0.2); }
+            100% { box-shadow: 0 0 50px rgba(100, 100, 255, 0.3); border-color: rgba(100, 100, 255, 0.4); }
+        }
+
+        .screen {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95);
+            background: linear-gradient(135deg, rgba(10, 15, 30, 0.9), rgba(20, 10, 25, 0.9)); 
+            padding: 20px; border-radius: 20px; text-align: center;
+            backdrop-filter: blur(20px); border: 1px solid rgba(100, 100, 255, 0.4);
+            max-height: 95%; overflow-y: auto; opacity: 0; pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 90%; max-width: 850px;
+            animation: panelPulse 4s infinite alternate; 
+        }
+
+        .screen.active { opacity: 1; pointer-events: all; transform: translate(-50%, -50%) scale(1); }
+
+        h1, h2, h3 { font-family: 'Cinzel', serif; color: #00ffcc; text-shadow: 0 0 15px rgba(0, 255, 204, 0.6); margin-top: 0; }
+        .gold-text { color: #d4af37; text-shadow: 0 0 15px rgba(212, 175, 55, 0.6); }
+
+        input, button, select, textarea {
+            width: 100%; padding: 15px; margin: 10px 0; border-radius: 10px;
+            border: none; box-sizing: border-box; font-size: 16px; font-family: 'Nunito', sans-serif; outline: none;
+        }
+
+        input, textarea { background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid #555; transition: 0.3s; }
+        input { text-align: center; }
+        textarea { resize: none; text-align: left; }
+        input:focus, textarea:focus { border-color: #00ffcc; box-shadow: 0 0 10px rgba(0, 255, 204, 0.3); }
+
+        button {
+            background: linear-gradient(45deg, #0f2027, #203a43, #2c5364); color: white; font-weight: bold;
+            cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; border: 1px solid rgba(255,255,255,0.2);
+            touch-action: manipulation;
+        }
+        button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 255, 204, 0.4); background: linear-gradient(45deg, #1f4037, #99f2c8); color: black; }
+        button:active { transform: scale(0.95); }
+        
+        .btn-gold { background: linear-gradient(45deg, #b8860b, #ffd700); color: black; }
+        .btn-danger { background: linear-gradient(45deg, #8b0000, #ff0000); }
+        .btn-pvp { background: linear-gradient(45deg, #00ffcc, #0066ff); color: black; font-size: 16px; padding: 15px; animation: pulse 2s infinite; }
+        .btn-learn { background: linear-gradient(45deg, #8A2387, #E94057, #F27121); color: white; font-size: 16px; padding: 15px; }
+        .btn-survival { background: linear-gradient(45deg, #ff0055, #660000); color: white; font-size: 16px; padding: 15px; border-color: #ff0055; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 10px #00ffcc; } 50% { box-shadow: 0 0 30px #00ffcc; } 100% { box-shadow: 0 0 10px #00ffcc; } }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .panel { background: rgba(0, 0, 0, 0.5); padding: 20px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .category-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .cat-btn { padding: 10px; font-size: 11px; margin: 0; }
+
+        /* Formula Library */
+        #search-bar { background: rgba(0,255,204,0.1); border: 1px solid #00ffcc; font-size: 18px; }
+        .formula-list { max-height: 400px; overflow-y: auto; text-align: left; margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .formula-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; border-left: 4px solid #d4af37; transition: 0.3s; }
+        .formula-item:hover { background: rgba(255,255,255,0.1); transform: scale(1.02); border-left-color: #00ffcc; }
+        .formula-item h4 { margin: 0 0 5px 0; color: #00ffcc; font-size: 14px; }
+        .formula-item .f-text { font-family: 'Orbitron', monospace; color: #fff; font-size: 16px; font-weight: bold; }
+        .formula-item .f-desc { font-size: 12px; color: #aaa; margin-top: 5px; line-height: 1.4; }
+
+        /* MASSIVE ACADEMY UI */
+        .academy-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 10px; }
+        .xp-badge { background: linear-gradient(45deg, #d4af37, #ff9900); padding: 10px 20px; border-radius: 20px; font-weight: 900; color: black; font-size: 18px; box-shadow: 0 0 15px rgba(212,175,55,0.5); }
+        .learning-path-container { position: relative; padding: 40px 0; display: flex; flex-direction: column; align-items: center; gap: 30px; }
+        .learning-path-container::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 6px; background: rgba(255,255,255,0.1); z-index: 0; }
+        .zone-header { background: rgba(0,0,0,0.8); border: 2px solid #00ffcc; padding: 10px 30px; border-radius: 30px; font-family: 'Cinzel'; font-size: 24px; color: #00ffcc; text-shadow: 0 0 10px #00ffcc; z-index: 2; margin: 40px 0 20px 0; box-shadow: 0 0 20px rgba(0,255,204,0.3); }
+        .zone-market { border-color: #ff00cc; color: #ff00cc; text-shadow: 0 0 10px #ff00cc; box-shadow: 0 0 20px rgba(255,0,204,0.3); }
+        .path-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.3s; width: 160px; }
+        .path-node:hover { transform: scale(1.15) !important; z-index: 10; }
+        .node-circle { width: 90px; height: 90px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 36px; font-weight: 900; background: #111; border: 6px solid #333; color: #555; box-shadow: 0 5px 15px rgba(0,0,0,0.8); transition: 0.3s; }
+        .node-label { margin-top: 10px; font-weight: bold; font-size: 14px; color: #888; background: rgba(0,0,0,0.9); padding: 5px 10px; border-radius: 10px; border: 1px solid #333; line-height: 1.2; text-align: center; }
+        .path-node.completed .node-circle { background: linear-gradient(45deg, #222, #444); border-color: #d4af37; color: #ffd700; box-shadow: 0 0 20px rgba(212,175,55,0.4); }
+        .path-node.completed .node-label { color: #ffd700; border-color: #d4af37; }
+        .path-node.active .node-circle { background: #000; border-color: #00ffcc; color: #00ffcc; box-shadow: 0 0 40px rgba(0,255,204,0.8); animation: nodePulse 2s infinite; }
+        .path-node.active .node-label { color: #00ffcc; border-color: #00ffcc; box-shadow: 0 0 15px rgba(0,255,204,0.4); }
+
+        @keyframes nodePulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); box-shadow: 0 0 60px rgba(0,255,204,1); } 100% { transform: scale(1); } }
+
+        /* Gamified Modal */
+        #lesson-modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2,2,8,0.98); z-index: 100; border-radius: 20px; flex-direction: column; }
+        .lesson-top-bar { display: flex; align-items: center; padding: 20px; gap: 20px; }
+        .close-lesson { background: none; border: none; color: #888; font-size: 36px; cursor: pointer; width: auto; padding: 0; margin: 0; }
+        .progress-bar-container { flex: 1; height: 15px; background: #222; border-radius: 10px; overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #00ffcc, #ff00cc); width: 0%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .lesson-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: left; overflow-y: auto; }
+        .lesson-theory h2 { font-size: 36px; color: #ff00cc; text-align: center; margin-bottom: 20px; text-shadow: 0 0 20px rgba(255,0,204,0.5); }
+        .lesson-theory p { font-size: 22px; color: #eee; line-height: 1.6; }
+        .lesson-theory .example-box { background: rgba(0,255,204,0.05); border-left: 5px solid #00ffcc; padding: 25px; margin-top: 25px; border-radius: 10px; font-family: monospace; font-size: 20px; color: #fff; }
+        .lesson-quiz { display: none; width: 100%; max-width: 600px; text-align: center; }
+        .lesson-quiz h2 { font-size: 32px; margin-bottom: 40px; line-height: 1.4; }
+        .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .quiz-btn { padding: 25px; font-size: 22px; border-radius: 15px; background: #111; border: 2px solid #444; color: white; transition: 0.2s; font-family: 'Nunito'; font-weight: bold; margin: 0; }
+        .quiz-btn:hover { border-color: #00ffcc; background: rgba(0,255,204,0.1); transform: translateY(-2px); }
+        .quiz-btn.correct { background: #00cc66 !important; border-color: #00ff99 !important; color: white; transform: scale(1.05); box-shadow: 0 0 30px rgba(0,255,153,0.6); }
+        .quiz-btn.wrong { background: #cc0033 !important; border-color: #ff3366 !important; color: white; transform: scale(0.95); }
+        .lesson-reflection { display: none; width: 100%; max-width: 700px; text-align: center; }
+        .lesson-reflection h2 { font-size: 36px; color: #d4af37; margin-bottom: 15px; text-shadow: 0 0 20px rgba(212,175,55,0.5); }
+        .lesson-reflection p { font-size: 20px; color: #aaa; }
+        .lesson-bottom-bar { padding: 20px; border-top: 1px solid #222; display: flex; justify-content: flex-end; }
+        #lesson-continue-btn { width: 250px; background: #222; color: #666; font-size: 22px; pointer-events: none; padding: 20px; border-radius: 15px; transition: 0.3s; margin: 0; }
+        #lesson-continue-btn.active { background: linear-gradient(45deg, #00ffcc, #0099ff); color: black; pointer-events: all; box-shadow: 0 0 25px rgba(0,255,204,0.6); font-weight: 900; }
+
+        /* Virtual Keypad for Mobile Optimization */
+        .sp-display-box { background: rgba(0,0,0,0.8); border: 2px solid #00ffcc; font-size: 32px; padding: 15px; border-radius: 10px; height: 40px; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', monospace; margin-bottom: 15px; box-shadow: inset 0 0 10px #000; }
+        .sp-numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px; }
+        .sp-num-btn { background: rgba(255,255,255,0.1); border: 1px solid #555; padding: 15px; font-size: 24px; border-radius: 10px; margin: 0; }
+        .sp-num-btn:active { background: rgba(0,255,204,0.5); border-color: #00ffcc; }
+
+        /* PvP UI */
+        #pvp-screen { padding: 0; background: transparent; border: none; box-shadow: none; width: 100%; height: 100%; display: flex; flex-direction: column; }
+        .pvp-zone { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; backdrop-filter: blur(5px); }
+        .pvp-zone.player2 { background: rgba(255, 0, 85, 0.2); border-bottom: 2px solid #ff0055; }
+        .pvp-zone.player1 { background: rgba(0, 255, 204, 0.2); border-top: 2px solid #00ffcc; }
+        body.tablet-mode .pvp-zone.player2 { transform: rotate(180deg); }
+        .pvp-stats { display: flex; justify-content: space-between; width: 90%; font-family: 'Orbitron'; font-size: 18px; margin-bottom: 10px; }
+        .player2 .pvp-stats { color: #ff0055; } .player1 .pvp-stats { color: #00ffcc; }
+        .pvp-q-text { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 15px; height: 80px; display: flex; align-items: center; justify-content: center; }
+        .mcq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 90%; max-width: 500px; }
+        .mcq-btn { padding: 15px; font-size: 20px; font-weight: bold; border-radius: 10px; background: rgba(0,0,0,0.8); border: 2px solid white; margin: 0; touch-action: manipulation; }
+        .player2 .mcq-btn:active { background: #ff0055; } .player1 .mcq-btn:active { background: #00ffcc; }
+        .result-box { background: rgba(0,0,0,0.5); padding: 20px; border-radius: 15px; margin: 10px 0; border: 1px solid #555; backdrop-filter: blur(10px); }
+        ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #00ffcc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- 1. Login -->
+        <div id="login-screen" class="screen active" style="width: 400px;">
+            <h1 class="gold-text">Quantex Apps</h1>
+            <h2>Omni-Verse Engine</h2>
+            <input type="text" id="username" placeholder="Player Name" onkeypress="if(event.key === 'Enter') login()">
+            <input type="number" id="userage" placeholder="Age (e.g., 12)" onkeypress="if(event.key === 'Enter') login()">
+            <button onclick="login()">Initialize System</button>
+        </div>
+
+        <!-- 2. Device -->
+        <div id="device-screen" class="screen">
+            <h2>Select Hardware Interface</h2>
+            <div style="display: flex; gap: 20px;">
+                <button onclick="selectDevice('desktop')" style="padding: 30px;">💻 Desktop PC</button>
+                <button onclick="selectDevice('tablet')" style="padding: 30px;">📱 Tablet (Enables Mobile Keypads)</button>
+            </div>
+        </div>
+
+        <!-- 3. Main Hub -->
+        <div id="home-screen" class="screen" style="max-width: 950px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Welcome, <span id="display-name" class="gold-text">Hero</span></h2>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="toggleVoice()" id="voice-btn" style="width: auto; padding: 10px 20px; background: #333;">🎤 Voice Off</button>
+                    <button onclick="logout()" class="btn-danger" style="width: auto; padding: 10px 20px;">🚪 Sign Out</button>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <button class="btn-learn" onclick="openAcademy()">🎓 Quantex Infinite Academy</button>
+                <button class="btn-pvp" onclick="switchScreen('pvp-setup-screen')">⚔️ 1VS1 Split-Screen</button>
+                <button class="btn-survival" onclick="startSingle('mixed', true)">💀 Endless Survival</button>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="panel">
+                    <h3 style="margin-bottom: 5px;">Gauntlet Modes (50 Qs)</h3>
+                    <div class="category-grid">
+                        <button class="cat-btn" onclick="startSingle('addition')">Addition</button>
+                        <button class="cat-btn" onclick="startSingle('subtraction')">Subtraction</button>
+                        <button class="cat-btn" onclick="startSingle('multiplication')">Multiply</button>
+                        <button class="cat-btn" onclick="startSingle('division')">Division</button>
+                        <button class="cat-btn" onclick="startSingle('fractions')">Fractions</button>
+                        <button class="cat-btn" onclick="startSingle('algebra')">Algebra</button>
+                        <button class="cat-btn" style="background: linear-gradient(45deg, #009933, #33cc33);" onclick="startSingle('bodmas')">BODMAS Ops</button>
+                        <button class="cat-btn" style="background: linear-gradient(45deg, #cc6600, #ff9933);" onclick="startSingle('word')">Word Problems</button>
+                        <button class="cat-btn" style="background: linear-gradient(45deg, #ff00cc, #3333ff);" onclick="startSingle('mixed')">Ultimate Mixed</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="gold-text" style="margin-bottom: 5px;">Omni-Databank</h3>
+                    <p style="font-size: 13px; color:#aaa; margin-top:0;">Trig, Calculus, Market & Algebra Formulas</p>
+                    <button class="btn-gold" onclick="openLibrary()">📖 Open Omni-Database</button>
+                    <button style="background: linear-gradient(45deg, #ff0055, #990033);" onclick="startFormulaTest()">🧪 Take Formula Test</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Gamified Academy Hub -->
+        <div id="academy-screen" class="screen" style="max-width: 900px; height: 90vh; padding: 0; background: rgba(5,5,10,0.95);">
+            <div style="padding: 30px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column;">
+                <div class="academy-header">
+                    <button onclick="switchScreen('home-screen')" style="width:auto; padding:10px 20px; margin:0; background:transparent; border:1px solid #555;">← Return</button>
+                    <h1 class="gold-text" style="margin:0; font-size: 28px; text-shadow: 0 0 20px gold;">The Infinite Tree</h1>
+                    <div class="xp-badge">XP: <span id="user-xp-display">0</span></div>
+                </div>
+                <div style="flex:1; overflow-y: auto; overflow-x: hidden; padding: 20px 0; position: relative;">
+                    <div class="learning-path-container" id="path-container"></div>
+                </div>
+            </div>
+
+            <!-- Gamified Modal -->
+            <div id="lesson-modal">
+                <div class="lesson-top-bar">
+                    <button class="close-lesson" onclick="closeLesson()">×</button>
+                    <div class="progress-bar-container"><div class="progress-bar-fill" id="lesson-progress"></div></div>
+                </div>
+
+                <div class="lesson-content">
+                    <div id="lesson-theory" class="lesson-theory">
+                        <h2 id="lt-title">Title</h2>
+                        <p id="lt-text">Theory text goes here.</p>
+                        <div class="example-box" id="lt-example">Example</div>
+                    </div>
+                    <div id="lesson-quiz" class="lesson-quiz">
+                        <h2 id="lq-question">Question Text?</h2>
+                        <div class="quiz-options" id="lq-options"></div>
+                    </div>
+                    <div id="lesson-reflection" class="lesson-reflection">
+                        <h2>What did you learn?</h2>
+                        <p>Write a quick summary of what you just learned to earn <span style="color: #00ffcc;">+50 Bonus XP</span>.</p>
+                        <textarea id="lr-notes" rows="4" placeholder="I learned that..." onkeyup="checkReflectionLength()"></textarea>
+                    </div>
+                </div>
+
+                <div class="lesson-bottom-bar">
+                    <button id="lesson-continue-btn" onclick="nextLessonStage()">CONTINUE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Formula Library -->
+        <div id="library-screen" class="screen" style="max-width: 950px;">
+            <h2 class="gold-text">Omni-Databank</h2>
+            <input type="text" id="search-bar" placeholder="Search Market, Trigonometry, Calculus, Algebra..." onkeyup="renderFormulas()">
+            <div class="formula-list" id="formula-list-container"></div>
+            <button onclick="switchScreen('home-screen')">Return to Hub</button>
+        </div>
+
+        <!-- 6. Mobile-Optimized Single Player / Survival Quiz -->
+        <div id="quiz-screen" class="screen" style="width: 600px;">
+            <div style="display: flex; justify-content: space-between; color: #00ffcc; margin-bottom: 10px;">
+                <span id="q-counter">Q: 1 / 50</span>
+                <span id="streak-disp" style="color:#ff0055;">Streak: x0</span>
+            </div>
+            
+            <h2 id="sp-question" style="font-size: 28px; margin: 15px 0; line-height: 1.3;">Question</h2>
+            
+            <!-- Custom On-Screen Keypad to prevent mobile keyboard from breaking layout -->
+            <div id="sp-answer-display" class="sp-display-box"></div>
+            
+            <div class="sp-numpad">
+                <button class="sp-num-btn" onclick="spInput('1')">1</button>
+                <button class="sp-num-btn" onclick="spInput('2')">2</button>
+                <button class="sp-num-btn" onclick="spInput('3')">3</button>
+                <button class="sp-num-btn" onclick="spInput('-')">-</button>
+                
+                <button class="sp-num-btn" onclick="spInput('4')">4</button>
+                <button class="sp-num-btn" onclick="spInput('5')">5</button>
+                <button class="sp-num-btn" onclick="spInput('6')">6</button>
+                <button class="sp-num-btn" onclick="spInput('/')">/</button>
+                
+                <button class="sp-num-btn" onclick="spInput('7')">7</button>
+                <button class="sp-num-btn" onclick="spInput('8')">8</button>
+                <button class="sp-num-btn" onclick="spInput('9')">9</button>
+                <button class="sp-num-btn" onclick="spBackspace()" style="background: #ff0055;">DEL</button>
+                
+                <button class="sp-num-btn" onclick="spInput('0')" style="grid-column: span 2;">0</button>
+                <button class="sp-num-btn" onclick="spInput('.')">.</button>
+                <button class="sp-num-btn" onclick="spClear()" style="background: #cc6600;">C</button>
+            </div>
+
+            <button onclick="submitSP()" style="font-size: 20px; padding: 20px; background: linear-gradient(45deg, #00ffcc, #0099ff); color: black;">Submit Answer</button>
+        </div>
+
+        <!-- 7. Single Player Result -->
+        <div id="sp-result-screen" class="screen" style="width: 550px;">
+            <h1 class="gold-text" id="sp-res-title" style="font-size: 48px; margin-bottom: 10px;">GAUNTLET CLEARED</h1>
+            <div style="font-size: 28px; margin: 20px 0;">Final Marks: <span id="sp-final-score" style="color: #00ffcc; font-weight: bold; font-size: 36px;">0</span> <span id="sp-out-of" style="font-size: 20px; color: #aaa;">/ 50</span></div>
+            <div id="sp-final-pct" style="font-family: 'Orbitron', sans-serif; font-size: 80px; font-weight: bold; color: #ff00cc; text-shadow: 0 0 40px #ff00cc; margin: 20px 0;">0%</div>
+            <p id="sp-result-msg" style="font-size: 22px; color: #fff; font-style: italic; margin-bottom: 30px;"></p>
+            <button onclick="switchScreen('home-screen')" style="font-size: 18px; padding: 15px;">Return to Main Hub</button>
+        </div>
+
+        <!-- 8. PvP Setup -->
+        <div id="pvp-setup-screen" class="screen" style="width: 400px;">
+            <h2 class="gold-text">1VS1 Match Setup</h2>
+            <p>50 Questions each. <strong style="color:#00ffcc;">20 Minute Timer.</strong></p>
+            <input type="text" id="player2-name" placeholder="Enter Player 2 Name" required>
+            <button class="btn-pvp" onclick="startPvP()">BEGIN BATTLE</button>
+            <button onclick="switchScreen('home-screen')" style="background:transparent;">Cancel</button>
+        </div>
+
+        <!-- 9. PvP Battle -->
+        <div id="pvp-screen" class="screen">
+            <div class="pvp-zone player2">
+                <div class="pvp-stats"><span id="p2-name-disp">P2</span><span id="p2-timer">20:00</span><span id="p2-progress">0/50</span></div>
+                <div class="pvp-q-text" id="p2-q-text">Loading...</div>
+                <div class="mcq-grid" id="p2-opts"></div>
+            </div>
+            <div class="pvp-zone player1">
+                <div class="pvp-stats"><span id="p1-name-disp">P1</span><span id="p1-timer">20:00</span><span id="p1-progress">0/50</span></div>
+                <div class="pvp-q-text" id="p1-q-text">Loading...</div>
+                <div class="mcq-grid" id="p1-opts"></div>
+            </div>
+        </div>
+
+        <!-- 10. PvP Results -->
+        <div id="pvp-result-screen" class="screen">
+            <h1 class="gold-text" style="font-size: 48px;">BATTLE CONCLUDED</h1>
+            <div class="dashboard-grid">
+                <div class="result-box">
+                    <h2 id="res-p1-name" style="color:#00ffcc;">Player 1</h2>
+                    <p style="font-size: 24px;">Marks: <span id="res-p1-score">0</span> / 50</p>
+                    <p style="font-size: 40px; font-weight:bold; color:#00ffcc; text-shadow: 0 0 20px #00ffcc;" id="res-p1-pct">0%</p>
+                </div>
+                <div class="result-box">
+                    <h2 id="res-p2-name" style="color:#ff0055;">Player 2</h2>
+                    <p style="font-size: 24px;">Marks: <span id="res-p2-score">0</span> / 50</p>
+                    <p style="font-size: 40px; font-weight:bold; color:#ff0055; text-shadow: 0 0 20px #ff0055;" id="res-p2-pct">0%</p>
+                </div>
+            </div>
+            <h2 id="pvp-winner-text" style="font-size: 40px; margin-top:20px; text-shadow: 0 0 20px gold;"></h2>
+            <button onclick="switchScreen('home-screen')">Return to Hub</button>
+        </div>
+    </div>
+
+    <script>
+        // --- MASSIVE PROCEDURAL LEARNING ENGINE ---
+        let userXP = 0; let unlockedLevel = 1;
+        const coreArchetypes = [
+            { type: "math", icon: "🧠", title: "Mental Percentages", theory: "To find 10% of any number, move the decimal one place left. To find 5%, halve your 10% answer.", example: "10% of 450 = 45. \n5% of 450 = 22.5.", questions: [{ q: "What is 10% of 840?", options: ["84", "8.4", "840", "42"], a: "84" }, { q: "What is 5% of 120?", options: ["12", "6", "60", "1.2"], a: "6" }] },
+            { type: "market", icon: "🏢", title: "What is a Stock?", theory: "A stock is a slice of ownership in a business. If a company issues 100 shares and you buy 1, you own 1% of the company.", example: "Apple has billions of shares. Buying 1 makes you a tiny part-owner.", questions: [{ q: "A stock represents:", options: ["Debt", "Ownership", "A Loan", "A bond"], a: "Ownership" }] },
+            { type: "math", icon: "⚡", title: "Multiply by 11", theory: "To multiply a 2-digit number by 11, separate the digits, add them, and place the sum in the middle.", example: "35 × 11 -> 3 (3+5) 5 -> 385", questions: [{ q: "What is 45 × 11?", options: ["450", "495", "405", "455"], a: "495" }] },
+            { type: "market", icon: "⚖️", title: "Bid-Ask Spread", theory: "The 'Bid' is the highest price a buyer will pay. The 'Ask' is the lowest price a seller will accept. The spread is the difference.", example: "Bid: $10.00. Ask: $10.05. Spread = $0.05.", questions: [{ q: "If Bid is $50 and Ask is $52, what is the spread?", options: ["$2", "$102", "$50", "$52"], a: "$2" }] },
+            { type: "crypto", icon: "🕯️", title: "Candlestick: Doji", theory: "A Doji is a candlestick where the open and close price are almost exactly the same. It looks like a cross. It signals market indecision.", example: "Open: $100. High: $105. Low: $95. Close: $100.", questions: [{ q: "A Doji candlestick signals what?", options: ["A crash", "Indecision", "A pump", "High volume"], a: "Indecision" }] },
+            { type: "market", icon: "🐻", title: "Short Selling", theory: "Shorting means borrowing shares to sell them immediately, hoping the price drops so you can buy them back cheaper and return them, keeping the difference.", example: "Borrow at $100. Sell. Price drops to $80. Buy back at $80. Return shares. Profit = $20.", questions: [{ q: "When short selling, you want the price to:", options: ["Go up", "Stay flat", "Go down", "Double"], a: "Go down" }] },
+            { type: "math", icon: "🔥", title: "Squaring Ends-in-5", theory: "Multiply the first digit by the next highest number, then attach '25' to the end.", example: "65² -> 6 × 7 = 42. Attach 25 -> 4225.", questions: [{ q: "What is 85²?", options: ["8525", "7225", "6425", "8025"], a: "7225" }] },
+            { type: "market", icon: "📈", title: "The Rule of 72", theory: "Divide 72 by your annual interest rate to see how many years it takes your money to double.", example: "72 ÷ 8% = 9 Years to double.", questions: [{ q: "If growing at 6%, how long to double?", options: ["12 Years", "10 Years", "6 Years", "72 Years"], a: "12 Years" }] },
+            { type: "crypto", icon: "📉", title: "RSI Indicator", theory: "Relative Strength Index (0-100). Above 70 generally means 'Overbought' (too expensive). Below 30 means 'Oversold' (cheap).", example: "RSI hits 85. Traders might consider selling soon.", questions: [{ q: "An RSI of 20 indicates a stock is likely:", options: ["Overbought", "Oversold", "Bankrupt", "A good short"], a: "Oversold" }] }
+        ];
+
+        let academyLessons = [];
+        for(let i=0; i<500; i++) {
+            let base = coreArchetypes[i % coreArchetypes.length]; let tier = Math.floor(i / 10) + 1; let qs = [...base.questions];
+            academyLessons.push({ id: i + 1, type: base.type, icon: base.icon, title: `Lv ${i+1}: ${base.title} (Tier ${tier})`, theory: base.theory, example: base.example, questions: qs });
+        }
+
+        let activeLessonState = { data: null, step: 0, totalSteps: 0 };
+
+        function openAcademy() {
+            renderAcademyPath(); document.getElementById('user-xp-display').innerText = userXP; switchScreen('academy-screen');
+            setTimeout(() => { let activeNode = document.querySelector('.path-node.active'); if(activeNode) activeNode.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        function renderAcademyPath() {
+            const container = document.getElementById('path-container'); let html = ""; let currentZone = -1;
+            academyLessons.forEach((lesson, index) => {
+                let zoneIndex = Math.floor(index / 50);
+                if(zoneIndex !== currentZone) {
+                    currentZone = zoneIndex;
+                    let zoneTitles = ["Zone 1: The Novice", "Zone 2: Chart Reader", "Zone 3: Derivatives", "Zone 4: Quant Analyst", "Zone 5: Market Maker", "Zone 6: Algorithm Architect", "Zone 7: Hedge Fund", "Zone 8: Institutional Whale", "Zone 9: Market God", "Zone X: Omni-Quant"];
+                    let zTitle = zoneTitles[Math.min(currentZone, zoneTitles.length-1)]; let zClass = (currentZone % 2 === 0) ? "" : "zone-market";
+                    html += `<div class="zone-header ${zClass}">${zTitle}</div>`;
+                }
+                let stateClass = "locked";
+                if(lesson.id < unlockedLevel) stateClass = "completed"; else if(lesson.id === unlockedLevel) stateClass = "active";
+                let clickAttr = stateClass !== "locked" ? `onclick="startLesson(${lesson.id})"` : "";
+                let offsetX = Math.sin(index * 0.4) * 200; 
+                html += `<div class="path-node ${stateClass}" style="transform: translateX(${offsetX}px);" ${clickAttr}><div class="node-circle">${lesson.icon}</div><div class="node-label">${lesson.title}</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function startLesson(id) {
+            const lesson = academyLessons.find(l => l.id === id); activeLessonState.data = lesson; activeLessonState.step = 0; 
+            activeLessonState.totalSteps = lesson.questions.length + 2; 
+            document.getElementById('lesson-modal').style.display = 'flex'; updateLessonUI();
+        }
+        function closeLesson() { document.getElementById('lesson-modal').style.display = 'none'; }
+        function checkReflectionLength() {
+            let val = document.getElementById('lr-notes').value.trim(); const btn = document.getElementById('lesson-continue-btn');
+            if(val.length > 5) btn.classList.add('active'); else btn.classList.remove('active');
+        }
+
+        function updateLessonUI() {
+            let pct = (activeLessonState.step / activeLessonState.totalSteps) * 100; document.getElementById('lesson-progress').style.width = `${pct}%`;
+            const btn = document.getElementById('lesson-continue-btn');
+
+            if (activeLessonState.step === 0) {
+                document.getElementById('lesson-theory').style.display = 'block'; document.getElementById('lesson-quiz').style.display = 'none'; document.getElementById('lesson-reflection').style.display = 'none';
+                document.getElementById('lt-title').innerText = activeLessonState.data.title; document.getElementById('lt-text').innerText = activeLessonState.data.theory; document.getElementById('lt-example').innerText = activeLessonState.data.example;
+                btn.classList.add('active'); btn.innerText = "CONTINUE";
+            } else if (activeLessonState.step < activeLessonState.totalSteps - 1) {
+                document.getElementById('lesson-theory').style.display = 'none'; document.getElementById('lesson-quiz').style.display = 'block'; document.getElementById('lesson-reflection').style.display = 'none';
+                btn.classList.remove('active'); btn.innerText = "CHECK ANSWER";
+                let qIndex = activeLessonState.step - 1; let qData = activeLessonState.data.questions[qIndex];
+                document.getElementById('lq-question').innerText = qData.q;
+                let optsHtml = ""; qData.options.forEach(opt => { optsHtml += `<button class="quiz-btn" onclick="selectQuizAnswer(this, '${opt}')">${opt}</button>`; }); document.getElementById('lq-options').innerHTML = optsHtml;
+            } else {
+                document.getElementById('lesson-theory').style.display = 'none'; document.getElementById('lesson-quiz').style.display = 'none'; document.getElementById('lesson-reflection').style.display = 'block';
+                document.getElementById('lr-notes').value = ''; btn.classList.remove('active'); btn.innerText = "COMPLETE & CLAIM XP";
+            }
+        }
+
+        let selectedAnswer = null; let selectedBtnNode = null;
+        function selectQuizAnswer(btn, ans) {
+            document.querySelectorAll('.quiz-btn').forEach(b => b.style.borderColor = "#555");
+            btn.style.borderColor = "#00ffcc"; selectedAnswer = ans; selectedBtnNode = btn;
+            document.getElementById('lesson-continue-btn').classList.add('active');
+        }
+
+        function nextLessonStage() {
+            if (activeLessonState.step === 0) { activeLessonState.step++; updateLessonUI(); } 
+            else if (activeLessonState.step < activeLessonState.totalSteps - 1) {
+                let qIndex = activeLessonState.step - 1; let correctAns = activeLessonState.data.questions[qIndex].a;
+                if (selectedAnswer === correctAns) {
+                    selectedBtnNode.classList.add('correct'); userXP += 25; document.getElementById('user-xp-display').innerText = userXP;
+                    setTimeout(() => { activeLessonState.step++; selectedAnswer = null; updateLessonUI(); }, 1000);
+                } else {
+                    selectedBtnNode.classList.add('wrong');
+                    setTimeout(() => { selectedBtnNode.classList.remove('wrong'); selectedBtnNode.style.borderColor = "#555"; document.getElementById('lesson-continue-btn').classList.remove('active'); selectedAnswer = null; }, 800);
+                }
+            } else {
+                let notes = document.getElementById('lr-notes').value.trim();
+                if(notes.length > 5) { userXP += 50; document.getElementById('user-xp-display').innerText = userXP; finishLesson(); }
+            }
+        }
+        function finishLesson() {
+            document.getElementById('lesson-progress').style.width = `100%`; if (unlockedLevel === activeLessonState.data.id) unlockedLevel++; 
+            setTimeout(() => { closeLesson(); renderAcademyPath(); }, 500);
+        }
+
+        // --- OMNI-DATABANK ---
+        const dbRaw = [
+            { c: "Share Market & Valuation", items: [["P/E Ratio", "Price / EPS", "Valuation"], ["Dividend Yield", "(Dividend / Price) × 100", "Return"], ["Market Cap", "Price × Shares", "Total value"], ["ROE", "(Net Income / Equity) × 100", "Performance"]] },
+            { c: "Trigonometry", items: [["Sine", "Opp / Hyp", "Ratio"], ["Cosine", "Adj / Hyp", "Ratio"], ["Tangent", "Opp / Adj", "Ratio"], ["Pythagorean", "sin²θ + cos²θ = 1", "Identity"]] },
+            { c: "Calculus", items: [["Power Rule", "nx^(n-1)", "Derivative"], ["Product Rule", "u'v + uv'", "Derivative"]] }
+        ];
+        let formulasDatabase = [];
+        dbRaw.forEach(cat => { cat.items.forEach(item => { formulasDatabase.push({ category: cat.c, name: item[0], formula: item[1], desc: item[2] }); }); });
+        for(let i=1; i<=150; i++) formulasDatabase.push({ category: "Analysis", name: `Avg (Day ${i})`, formula: `Sum / ${i}`, desc: "Trend" });
+
+        // --- Core App Variables ---
+        let userAge = 12; let player1Name = "P1"; let player2Name = "P2"; let isVoiceActive = false;
+        let spScore = 0; let spIndex = 0; let spStreak = 0; let spAns = ""; let spMode = ""; let isSurvival = false;
+        let currentSPInput = ""; // Added for virtual keypad
+
+        class PlayerState { constructor() { this.score = 0; this.qIndex = 0; this.ans = ""; this.timeLeft = 1200; this.timerInt = null; } }
+        let p1, p2;
+
+        function switchScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+        function login() {
+            let nameInput = document.getElementById('username'); let ageInput = document.getElementById('userage');
+            let name = nameInput.value.trim(); let age = ageInput.value.trim();
+            if(!name) { alert("System Error: Player Name is required."); nameInput.focus(); return; }
+            if(!age) { alert("System Error: Age calibration is required."); ageInput.focus(); return; }
+            player1Name = name; userAge = parseInt(age); document.getElementById('display-name').innerText = player1Name; switchScreen('device-screen');
+        }
+
+        function logout() { player1Name = ""; player2Name = "P2"; document.getElementById('username').value = ""; document.getElementById('userage').value = ""; switchScreen('login-screen'); }
+        function selectDevice(type) { if(type === 'tablet') document.body.classList.add('tablet-mode'); else document.body.classList.remove('tablet-mode'); switchScreen('home-screen'); }
+        function toggleVoice() { isVoiceActive = !isVoiceActive; const btn = document.getElementById('voice-btn'); if(isVoiceActive) { btn.innerText = "🔊 Voice On"; btn.style.background = "#00ffcc"; btn.style.color = "black"; } else { btn.innerText = "🎤 Voice Off"; btn.style.background = "#333"; btn.style.color = "white"; } }
+        function speak(text) { if(!isVoiceActive || !('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); let msg = new SpeechSynthesisUtterance(text); msg.rate = 1.1; msg.pitch = 1.2; window.speechSynthesis.speak(msg); }
+        function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+        function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+        function genMath(cat) {
+            let type = cat === "mixed" ? ["addition", "subtraction", "multiplication", "division", "fractions", "algebra", "word", "bodmas"][randomInt(0,7)] : cat;
+            let maxN = userAge <= 10 ? 50 : 200; let minN = userAge <= 10 ? 2 : 10;
+            let qText = "", ans = "";
+
+            if(type === 'formulatest') {
+                let f = formulasDatabase[randomInt(0, formulasDatabase.length-1)];
+                if(Math.random() > 0.5) { qText = `What is the formula for ${f.name}?`; ans = f.formula; } else { qText = `"${f.formula}" is the formula for what?`; ans = f.name; }
+                return { t: qText, a: ans, rawF: f };
+            }
+
+            switch(type) {
+                case "addition": let a1 = randomInt(minN, maxN), a2 = randomInt(minN, maxN); qText = `${a1} + ${a2}`; ans = (a1 + a2).toString(); break;
+                case "subtraction": let s1 = randomInt(minN*2, maxN), s2 = randomInt(minN, s1); qText = `${s1} - ${s2}`; ans = (s1 - s2).toString(); break;
+                case "multiplication": let m1 = randomInt(2, 15), m2 = randomInt(2, 15); qText = `${m1} × ${m2}`; ans = (m1 * m2).toString(); break;
+                case "division": let d2 = randomInt(2, 15), d1 = d2 * randomInt(2, 15); qText = `${d1} ÷ ${d2}`; ans = (d1 / d2).toString(); break;
+                case "fractions": let den = randomInt(2, 10); let n1 = randomInt(1, den*2), n2 = randomInt(1, den*2); qText = `${n1}/${den} + ${n2}/${den}`; let divisor = gcd(n1+n2, den); ans = (den/divisor) === 1 ? ((n1+n2)/divisor).toString() : `${(n1+n2)/divisor}/${den/divisor}`; break;
+                case "algebra": let ax = randomInt(2, 10), bx = randomInt(1, 20), x = randomInt(2, 15); qText = `Solve for x: ${ax}x + ${bx} = ${(ax * x) + bx}`; ans = x.toString(); break;
+                case "bodmas": let bType = randomInt(1, 3); if(bType === 1) { let ba = randomInt(2,20), bb = randomInt(2,15), bc = randomInt(2,10); qText = `${ba} + ${bb} × ${bc}`; ans = (ba + (bb * bc)).toString(); } else if(bType === 2) { let ba = randomInt(2,20), bb = randomInt(2,20), bc = randomInt(2,10); qText = `(${ba} + ${bb}) × ${bc}`; ans = ((ba + bb) * bc).toString(); } else { let bd = randomInt(2,10), bc = bd * randomInt(2,10); let ba = randomInt(2,15), bb = randomInt(2,10); qText = `${ba} × ${bb} - ${bc} ÷ ${bd}`; ans = ((ba * bb) - (bc / bd)).toString(); } break;
+                case "word": let wType = randomInt(1, 4); if (wType === 1) { let p1 = randomInt(15, 45); let p2 = randomInt(20, 60); let q1 = randomInt(3, 9); let q2 = randomInt(2, 7); qText = `Shares cost $${p1}, bonds $${p2}. Total for ${q1} shares & ${q2} bonds?`; ans = (p1*q1 + p2*q2).toString(); } else if (wType === 2) { let base = randomInt(200, 900); let pct = randomInt(2, 6)*5; qText = `A $${base} stock drops by ${pct}%. Final price?`; ans = (base - (base * pct / 100)).toString(); } else if (wType === 3) { let speed = randomInt(50, 120); let delay = randomInt(2, 5); qText = `Train travels ${speed} km/h for ${delay} hours, then ${speed+20} km/h for 2 hours. Distance?`; ans = ((speed * delay) + ((speed+20) * 2)).toString(); } else { let ratio1 = randomInt(2, 5); let ratio2 = randomInt(3, 7); let mult = randomInt(5, 15); qText = `Assets & Liabs in ${ratio1}:${ratio2} ratio. If total is ${(ratio1 + ratio2) * mult}, how many Assets?`; ans = (ratio1 * mult).toString(); } break;
+            }
+            return { t: qText, a: ans };
+        }
+
+        function openLibrary() { renderFormulas(); switchScreen('library-screen'); }
+        function renderFormulas() {
+            let filter = document.getElementById('search-bar').value.toLowerCase(); let html = ""; let limit = 0;
+            for(let i=0; i<formulasDatabase.length; i++) {
+                let f = formulasDatabase[i];
+                if(f.name.toLowerCase().includes(filter) || f.category.toLowerCase().includes(filter)) { html += `<div class="formula-item"><h4>[${f.category}] ${f.name}</h4><div class="f-text">${f.formula}</div><div class="f-desc">${f.desc}</div></div>`; limit++; }
+                if(limit >= 100) break; 
+            }
+            document.getElementById('formula-list-container').innerHTML = html;
+        }
+        function startFormulaTest() { startSingle('formulatest', false); }
+
+        // --- Single Player & Keypad Logic ---
+        function startSingle(cat, survival = false) { spMode = cat; isSurvival = survival; spScore = 0; spIndex = 0; spStreak = 0; switchScreen('quiz-screen'); nextSP(); }
+        
+        function nextSP() {
+            spIndex++; document.getElementById('q-counter').innerText = isSurvival ? `SURVIVAL: Q ${spIndex}` : `Q: ${spIndex} / 50`;
+            let q = genMath(spMode); let displayQ = spMode === 'fractions' ? `Simplify: ${q.t}` : (spMode === 'formulatest' ? q.t : q.t);
+            if(spMode !== 'formulatest' && spMode !== 'word') displayQ = `Solve: ${q.t}`;
+            
+            document.getElementById('sp-question').innerText = displayQ; 
+            spAns = q.a; 
+            spClear(); // Reset keypad
+            speak(displayQ);
+        }
+
+        // Virtual Keypad Functions
+        function spInput(val) { currentSPInput += val; updateSPDisplay(); }
+        function spBackspace() { currentSPInput = currentSPInput.slice(0, -1); updateSPDisplay(); }
+        function spClear() { currentSPInput = ""; updateSPDisplay(); }
+        function updateSPDisplay() { document.getElementById('sp-answer-display').innerText = currentSPInput; }
+        
+        // Listen for physical keyboard input too
+        document.addEventListener('keydown', function(e) {
+            if (document.getElementById('quiz-screen').classList.contains('active')) {
+                const validChars = '0123456789./-';
+                if (validChars.includes(e.key)) { spInput(e.key); }
+                else if (e.key === 'Backspace') { spBackspace(); }
+                else if (e.key === 'Enter') { submitSP(); }
+            }
+        });
+
+        function submitSP() {
+            let uAns = currentSPInput.trim();
+            if(uAns.toLowerCase() === spAns.toLowerCase()) { spScore++; spStreak++; userXP += 5; } else { if(isSurvival) { endSPQuiz(); return; } spStreak = 0; }
+            document.getElementById('streak-disp').innerText = `Streak: x${spStreak}`;
+            
+            // Flash color based on correctness
+            let displayBox = document.getElementById('sp-answer-display');
+            displayBox.style.borderColor = (uAns.toLowerCase() === spAns.toLowerCase()) ? '#00ffcc' : '#ff0055';
+            setTimeout(() => { displayBox.style.borderColor = '#00ffcc'; }, 300);
+
+            if(!isSurvival && spIndex >= 50) endSPQuiz(); else nextSP();
+        }
+
+        function endSPQuiz() {
+            document.getElementById('sp-res-title').innerText = isSurvival ? "SURVIVAL FAILED" : "GAUNTLET CLEARED"; document.getElementById('sp-final-score').innerText = spScore;
+            let pctText = ""; let msg = "";
+            if(isSurvival) { document.getElementById('sp-out-of').innerText = " Survived"; pctText = `x${spScore}`; if(spScore > 40) msg = "God-Tier Focus. You are a machine."; else if(spScore > 20) msg = "Incredible endurance!"; else msg = "One slip up is all it takes."; } 
+            else {
+                let pct = Math.round((spScore / 50) * 100); document.getElementById('sp-out-of').innerText = "/ 50"; pctText = `${pct}%`;
+                if(pct === 100) msg = "LEGENDARY! Flawless Victory."; else if(pct >= 90) msg = "S-Tier Output. Incredible logic."; else if(pct >= 70) msg = "Solid metrics. You survived the gauntlet."; else msg = "Your margins are low. Back to the Academy!";
+            }
+            document.getElementById('sp-final-pct').innerText = pctText; document.getElementById('sp-result-msg').innerText = msg; switchScreen('sp-result-screen');
+        }
+
+        // --- PvP Engine ---
+        function startPvP() {
+            let p2n = document.getElementById('player2-name').value; if(!p2n) return; player2Name = p2n;
+            document.getElementById('p1-name-disp').innerText = player1Name; document.getElementById('p2-name-disp').innerText = player2Name;
+            p1 = new PlayerState(); p2 = new PlayerState(); switchScreen('pvp-screen'); startTimer(1); startTimer(2); nextPvPQ(1); nextPvPQ(2);
+        }
+
+        function startTimer(pNum) {
+            let p = pNum === 1 ? p1 : p2;
+            p.timerInt = setInterval(() => {
+                p.timeLeft--; let m = Math.floor(p.timeLeft / 60); let s = p.timeLeft % 60;
+                document.getElementById(`p${pNum}-timer`).innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                if(p.timeLeft <= 0) checkEndPvP();
+            }, 1000);
+        }
+
+        function nextPvPQ(pNum) {
+            let p = pNum === 1 ? p1 : p2; p.qIndex++; if(p.qIndex > 50) { checkEndPvP(); return; }
+            document.getElementById(`p${pNum}-progress`).innerText = `${p.qIndex-1}/50`;
+            let q = genMath('mixed'); p.ans = q.a; document.getElementById(`p${pNum}-q-text`).innerText = q.t;
+            let opts = [p.ans];
+            while(opts.length < 4) { let fake; if(p.ans.includes('/')) { let pts = p.ans.split('/'); fake = `${parseInt(pts[0])+randomInt(-2,2)}/${pts[1]}`; } else { fake = (parseInt(p.ans) + randomInt(-10,10)).toString(); } if(!opts.includes(fake) && !fake.includes('/0')) opts.push(fake); }
+            opts.sort(() => Math.random() - 0.5); let html = ""; opts.forEach(o => html += `<button class="mcq-btn" onclick="evalPvP('${o}', ${pNum})">${o}</button>`); document.getElementById(`p${pNum}-opts`).innerHTML = html;
+        }
+
+        function evalPvP(ans, pNum) { let p = pNum === 1 ? p1 : p2; if(ans === p.ans) p.score++; nextPvPQ(pNum); }
+
+        function checkEndPvP() {
+            let p1Done = p1.qIndex > 50 || p1.timeLeft <= 0; let p2Done = p2.qIndex > 50 || p2.timeLeft <= 0;
+            if(p1Done) { document.getElementById('p1-opts').innerHTML = "<h3 style='color:#00ffcc;'>AWAITING...</h3>"; clearInterval(p1.timerInt); }
+            if(p2Done) { document.getElementById('p2-opts').innerHTML = "<h3 style='color:#ff0055;'>AWAITING...</h3>"; clearInterval(p2.timerInt); }
+            if(p1Done && p2Done) {
+                clearInterval(p1.timerInt); clearInterval(p2.timerInt);
+                document.getElementById('res-p1-name').innerText = player1Name; document.getElementById('res-p1-score').innerText = p1.score; document.getElementById('res-p1-pct').innerText = `${Math.round((p1.score/50)*100)}%`;
+                document.getElementById('res-p2-name').innerText = player2Name; document.getElementById('res-p2-score').innerText = p2.score; document.getElementById('res-p2-pct').innerText = `${Math.round((p2.score/50)*100)}%`;
+                let winText = "DRAW!"; if(p1.score > p2.score) winText = `${player1Name} WINS!`; else if(p2.score > p1.score) winText = `${player2Name} WINS!`;
+                document.getElementById('pvp-winner-text').innerText = winText; switchScreen('pvp-result-screen');
+            }
+        }
+    </script>
+</body>
+</html>
